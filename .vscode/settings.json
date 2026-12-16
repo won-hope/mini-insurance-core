@@ -1,0 +1,10 @@
+{
+    "java.compile.nullAnalysis.mode": "disabled",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.debug.settings.hotCodeReplace": "auto",
+    "rest-client.environmentVariables": {
+        "local": {
+            "baseUrl": "http://localhost:8080"
+        }
+    }
+}

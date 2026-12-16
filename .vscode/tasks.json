@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Gradle: build",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["build"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: test",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["test"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: offline build",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--offline", "build"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: offline test",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--offline", "test"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Spring Boot: run local",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["bootRun"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Spring Boot: run local offline",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--offline", "bootRun"],
+      "problemMatcher": []
+    }
+  ]
+}

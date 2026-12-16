@@ -1,0 +1,22 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Spring Boot (local)",
+      "request": "launch",
+      "mainClass": "com.study.batch_partice.BatchParticeApplication",
+      "projectName": "batch-partice",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "type": "java",
+      "name": "Spring Boot (run batch job)",
+      "request": "launch",
+      "mainClass": "com.study.batch_partice.BatchParticeApplication",
+      "projectName": "batch-partice",
+      "cwd": "${workspaceFolder}",
+      "args": ["--spring.batch.job.enabled=true"]
+    }
+  ]
+}

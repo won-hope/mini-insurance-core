@@ -1,0 +1,38 @@
+spring:
+  application:
+    name: batch-partice
+
+  datasource:
+    driver-class-name: org.h2.Driver
+    # 프로젝트 폴더 내 data/localdb 파일로 저장 (앱 재기동 후에도 테이블·데이터 유지)
+    url: jdbc:h2:file:./data/localdb;MODE=Oracle;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password:
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  batch:
+    jdbc:
+      initialize-schema: never
+    job:
+      # 기본 실행은 SQL 연습용. 배치 실행 시 명령행에서 true로 덮어쓴다.
+      enabled: false
+
+  flyway:
+    locations: classpath:db/migration/h2
+
+server:
+  address: 127.0.0.1
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true # DB 컬럼(USER_ID) -> Java 필드(userId) 자동 매핑
+
+logging:
+  level:
+    org.mybatis: DEBUG
+    com.study: DEBUG

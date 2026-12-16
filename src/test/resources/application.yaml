@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:batch-partice-test;MODE=Oracle;DB_CLOSE_DELAY=-1
+  batch:
+    job:
+      enabled: false
