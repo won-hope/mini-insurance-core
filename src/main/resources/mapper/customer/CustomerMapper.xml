@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.batch_partice.customer.infrastructure.persistence.CustomerMapper">
+
+	<resultMap id="customerRow" type="com.study.batch_partice.customer.infrastructure.persistence.CustomerRow">
+		<id property="customerId" column="CUSTOMER_ID"/>
+		<result property="customerNo" column="CUSTOMER_NO"/>
+		<result property="customerName" column="CUSTOMER_NAME"/>
+		<result property="birthDate" column="BIRTH_DATE"/>
+		<result property="phoneNo" column="PHONE_NO"/>
+		<result property="customerStatus" column="CUSTOMER_STATUS"/>
+		<result property="createdAt" column="CREATED_AT"/>
+		<result property="updatedAt" column="UPDATED_AT"/>
+	</resultMap>
+
+	<insert id="insert">
+		INSERT INTO TB_CUSTOMER (
+			CUSTOMER_NO,
+			CUSTOMER_NAME,
+			BIRTH_DATE,
+			PHONE_NO,
+			CUSTOMER_STATUS
+		)
+		VALUES (
+			#{row.customerNo},
+			#{row.customerName},
+			#{row.birthDate},
+			#{row.phoneNo},
+			#{row.customerStatus}
+		)
+	</insert>
+
+	<select id="findById" resultMap="customerRow">
+		SELECT
+			CUSTOMER_ID,
+			CUSTOMER_NO,
+			CUSTOMER_NAME,
+			BIRTH_DATE,
+			PHONE_NO,
+			CUSTOMER_STATUS,
+			CREATED_AT,
+			UPDATED_AT
+		FROM TB_CUSTOMER
+		WHERE CUSTOMER_ID = #{customerId}
+	</select>
+
+	<select id="findByCustomerNo" resultMap="customerRow">
+		SELECT
+			CUSTOMER_ID,
+			CUSTOMER_NO,
+			CUSTOMER_NAME,
+			BIRTH_DATE,
+			PHONE_NO,
+			CUSTOMER_STATUS,
+			CREATED_AT,
+			UPDATED_AT
+		FROM TB_CUSTOMER
+		WHERE CUSTOMER_NO = #{customerNo}
+	</select>
+</mapper>

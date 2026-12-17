@@ -17,7 +17,9 @@ VS Code에서 권장 확장을 설치한 뒤 프로젝트 루트 폴더를 엽�
 
 ## 아키텍처와 패키지 구조
 
-서비스는 기능별 경계를 둔 모듈러 모놀리스로 구성합니다. 하나의 Spring Boot 애플리케이션과 트랜잭션 경계는 유지하고, 각 업무 기능의 API·응용 로직·도메인·인프라를 분리합니다. 현재는 패키지만 준비되어 있으며 구현 클래스는 실습하며 추가합니다.
+서비스는 기능별 경계를 둔 모듈러 모놀리스로 구성합니다. 하나의 Spring Boot 애플리케이션과 트랜잭션 경계는 유지하고, 각 업무 기능의 API·응용 로직·도메인·인프라를 분리합니다. 고객 등록·단건 조회의 첫 수직 기능은 구현되어 있으며, 나머지 기능은 같은 구조로 단계별 확장합니다.
+
+전체 시스템 구성, 계약 처리 흐름, ERD 및 Spring Batch 이력 관계는 [Mini Insurance Core 설계도](./MINI-INSURANCE-CORE-DIAGRAM.md)를 참고하세요.
 
 ```text
 com.study.batch_partice
@@ -114,9 +116,9 @@ SQL 연습을 마치면 H2 Console에서 Disconnect하고, 앱 터미널에서 `
 
 VS Code에서 `Ctrl+Shift+B`를 누르면 기본 빌드 작업이 실행됩니다. `Terminal → Run Task`에서 `Gradle: offline test` 또는 `Spring Boot: run local offline`을 선택할 수도 있습니다. Java 디버깅은 Run and Debug에서 `Spring Boot (local)` 구성을 사용합니다.
 
-API Controller가 구현된 뒤 `http/`에 `.http` 요청을 작성하고 VS Code REST Client의 **Send Request**로 호출합니다. 앱과 확장이 준비되어 있으면 로컬 API 호출에는 인터넷이 필요 없습니다. 현재 업무 API와 Batch Job은 아직 구현되지 않았습니다.
+구현된 고객 등록·단건 조회는 `http/customer.http` 요청을 VS Code REST Client의 **Send Request**로 호출합니다. 앱과 확장이 준비되어 있으면 로컬 API 호출에는 인터넷이 필요 없습니다. 상품·계약·심사 API와 Batch Job은 아직 구현하지 않았습니다.
 
-업무 API 없이 앱의 HTTP 연결만 점검하려면 다음처럼 실행 중인 서버에 요청할 수 있습니다.
+다른 기능의 API를 구현하기 전 앱의 HTTP 연결만 점검하려면 다음처럼 실행 중인 서버에 요청할 수 있습니다.
 
 ```powershell
 curl.exe -i http://localhost:8080/h2-console/
@@ -179,4 +181,4 @@ Run and Debug에서 Java 구성을 실행하고 Java 소스 변경 후 저장합
 
 REST Client 확장은 `.http` 파일의 요청을 VS Code에서 직접 실행합니다. 요청은 `localhost`로 전송되므로 API 호출 자체에는 인터넷이나 Postman 계정이 필요하지 않습니다. 인터넷이 연결되어 있을 때 확장을 설치해 두어야 하며, 다른 노트북에서 오프라인 사용할 경우 그 노트북에도 사전에 설치해야 합니다.
 
-`http/` 폴더에 기능별 `.http` 파일을 만들고, VS Code 상태 표시줄에서 `local` 환경을 선택한 뒤 요청 위의 **Send Request**를 누릅니다. 현재 API Controller는 아직 없으므로 실제 요청은 해당 API를 구현하는 실습 단계에서 추가합니다.
+기능별 `.http` 파일은 `http/`에 둡니다. 고객 API 요청은 이미 준비되어 있고, 나머지 요청은 해당 API를 구현하는 단계에서 추가합니다. VS Code 상태 표시줄에서 `local` 환경을 선택한 뒤 요청 위의 **Send Request**를 누릅니다.

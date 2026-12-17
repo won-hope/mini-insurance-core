@@ -28,7 +28,8 @@ server:
   address: 127.0.0.1
 
 mybatis:
-  mapper-locations: classpath:mapper/**/*.xml
+  mapper-locations:
+    - "classpath*:mapper/**/*.xml"
   configuration:
     map-underscore-to-camel-case: true # DB 컬럼(USER_ID) -> Java 필드(userId) 자동 매핑
 

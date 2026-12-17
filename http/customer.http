@@ -1,0 +1,26 @@
+@baseUrl = http://localhost:8080
+
+### 고객 등록
+POST {{baseUrl}}/api/v1/customers
+Content-Type: application/json
+
+{
+  "customerNo": "CUST-LEARNER-01",
+  "customerName": "Learning Customer",
+  "birthDate": "1995-02-01",
+  "phoneNo": "010-1234-5678"
+}
+
+### 고객 단건 조회: 등록 응답의 customerId로 경로를 바꿔 호출
+GET {{baseUrl}}/api/v1/customers/1
+Accept: application/json
+
+### 잘못된 입력: 미래 생년월일은 400 응답이어야 함
+POST {{baseUrl}}/api/v1/customers
+Content-Type: application/json
+
+{
+  "customerNo": "CUST-INVALID-01",
+  "customerName": "Future Customer",
+  "birthDate": "2099-01-01"
+}

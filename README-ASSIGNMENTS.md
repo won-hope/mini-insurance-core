@@ -6,7 +6,7 @@
 - 학습 순서·개념·패키지 구조: [LEARNING.md](./LEARNING.md)
 - 이 문서: 직접 작성할 SQL·코드·테스트와 제출할 결과
 
-과제는 교육용 가상 규칙으로 진행합니다. 실제 보험사 업무 규칙이나 실제 고객 데이터를 사용하지 않습니다. 코드는 멘토가 먼저 완성하지 않습니다. 학습자가 초안을 구현하고, 실행 결과와 함께 리뷰를 요청합니다.
+과제는 교육용 가상 규칙으로 진행합니다. 실제 보험사 업무 규칙이나 실제 고객 데이터를 사용하지 않습니다. 기능은 실행 가능한 코드로 한 수직 기능씩 추가합니다. 학습자는 파일 순서대로 직접 따라 작성하고, 실행 결과와 함께 동작 원리를 설명하거나 리뷰를 요청합니다.
 
 ## 제출 및 리뷰 방법
 
@@ -294,6 +294,24 @@ H2에서 실행한 Oracle 호환 SQL은 `sql/h2/`에 둡니다. Oracle 전용 �
 - `product/`의 동일한 계층 및 `mapper/product/`
 - 테스트: `src/test/java/com/study/batch_partice/customer/`와 `product/`
 - HTTP 예제: `http/customer.http`, `http/product.http`
+
+#### 첫 수직 기능 따라쓰기: 고객 등록·단건 조회
+
+현재 고객 등록과 조회 코드가 준비되어 있습니다. 아래 순서대로 파일을 열고 직접 따라 작성한 다음, 전체 파일을 비교하고 테스트를 실행합니다. 구현 코드를 무작정 복사하는 대신 각 파일의 입력·출력과 다음 계층으로 전달되는 값을 설명합니다.
+
+1. `customer/domain/CustomerStatus.java`, `Customer.java`: 상태와 고객 도메인 모델
+2. `customer/api/CreateCustomerRequest.java`, `CustomerResponse.java`: HTTP 요청 검증과 응답 DTO
+3. `customer/application/CreateCustomerCommand.java`: API DTO와 유스케이스 입력 분리
+4. `customer/infrastructure/persistence/CustomerInsertRow.java`, `CustomerRow.java`, `CustomerMapper.java`, `mapper/customer/CustomerMapper.xml`: DB 쓰기/조회 모델과 SQL
+5. `customer/application/CustomerApplicationService.java` 및 예외 클래스: 트랜잭션, 중복 키, 없는 고객 처리
+6. `customer/api/CustomerController.java`, `CustomerApiExceptionHandler.java`: HTTP 상태 코드와 오류 응답
+7. `CustomerApiIntegrationTest.java`, `http/customer.http`: 정상·중복·입력 오류·없는 고객 검증
+
+```powershell
+.\gradlew.bat --offline test --tests "com.study.batch_partice.customer.CustomerApiIntegrationTest"
+```
+
+요청 DTO의 `@NotBlank`, `@Size`, `@PastOrPresent`가 어디서 검증되는지, 중복 고객번호는 왜 DB UNIQUE 제약도 필요한지, DB Row를 API 응답으로 직접 반환하지 않는 이유를 설명합니다. 테스트 설정은 인메모리 H2를 사용하므로 로컬 파일형 학습 DB를 변경하지 않습니다.
 
 **SQL 과제**
 

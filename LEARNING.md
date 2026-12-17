@@ -85,7 +85,7 @@ VS Code에서 `Ctrl+Shift+B`는 기본 빌드 작업입니다. `Terminal → Run
 - H2에서 실행할 연습 SQL: 저장소 루트의 `sql/h2/`
 - Oracle 전용 문법 메모·스크립트: `sql/oracle/` (Oracle 접속 환경이 있을 때만 실행)
 - 로컬 REST 요청: `http/customer.http`, `http/contract.http`, `http/underwriting.http`, `http/batch.http`
-- 현재 REST Client 확장은 설치되어 있지만 업무 API는 아직 없으므로, 해당 Controller를 만든 뒤 `.http` 요청을 작성합니다.
+- 고객 등록·단건 조회 API는 구현되어 있으며 `http/customer.http`로 연습합니다. 다른 기능은 Controller를 구현한 뒤 각 `.http` 요청을 추가합니다.
 
 `sql/h2/`와 `sql/oracle/`는 학습을 시작하며 생성할 실습용 폴더입니다. Flyway 마이그레이션 디렉터리에 임의의 연습 쿼리를 넣지 않습니다.
 
@@ -198,7 +198,7 @@ ERD를 리뷰한 후 스키마 변경이 필요하면 새 Flyway 마이그레이
 
 ## 8. 범위와 주의사항
 
-- 현재 API Controller와 Batch Job은 아직 없으므로 구현 후에만 업무 REST 호출·배치 처리가 가능합니다.
+- 현재 고객 API만 실행할 수 있습니다. 상품·계약·심사 API와 Batch Job은 아직 없으므로 해당 단계를 구현한 뒤 호출·실행합니다.
 - H2 Oracle 호환 모드는 Oracle 검증을 대신하지 않습니다.
 - `/data/`의 로컬 DB는 GitHub와 동기화되지 않습니다. 공개 저장소에 실제 개인정보나 회사 자료를 넣지 않습니다.
 - API와 H2 Console은 localhost에서만 사용합니다.
