@@ -1,5 +1,13 @@
 {
   "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "testClass",
+      "type": "promptString",
+      "description": "JUnit test class (fully qualified name)",
+      "default": "com.study.batch_partice.BatchParticeApplicationTests"
+    }
+  ],
   "tasks": [
     {
       "label": "Gradle: build",
@@ -32,6 +40,14 @@
       "type": "process",
       "command": "${workspaceFolder}\\gradlew.bat",
       "args": ["--offline", "test"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Gradle: focused test (offline)",
+      "type": "process",
+      "command": "${workspaceFolder}\\gradlew.bat",
+      "args": ["--offline", "test", "--tests", "${input:testClass}"],
       "group": "test",
       "problemMatcher": []
     },

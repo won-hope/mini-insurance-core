@@ -19,9 +19,12 @@ try {
 
     $extensions = @(
         'vscjava.vscode-java-pack',
+        'vscjava.vscode-java-test',
         'vscjava.vscode-gradle',
         'vmware.vscode-spring-boot',
-        'humao.rest-client'
+        'humao.rest-client',
+        'redhat.vscode-xml',
+        'redhat.vscode-yaml'
     )
 
     foreach ($extension in $extensions) {

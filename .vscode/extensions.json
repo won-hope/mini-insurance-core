@@ -3,6 +3,9 @@
     "vscjava.vscode-java-pack",
     "vscjava.vscode-gradle",
     "vmware.vscode-spring-boot",
-    "humao.rest-client"
+    "humao.rest-client",
+    "vscjava.vscode-java-test",
+    "redhat.vscode-xml",
+    "redhat.vscode-yaml"
   ]
 }
