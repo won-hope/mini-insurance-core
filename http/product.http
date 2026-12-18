@@ -1,0 +1,51 @@
+@baseUrl = http://localhost:8080
+
+### 상품 등록
+# @name createProduct
+POST {{baseUrl}}/api/v1/products
+Content-Type: application/json
+
+{
+  "productCode": "LEARNER-PRODUCT-01",
+  "productName": "Learning Protection Product"
+}
+
+### 상품 단건 조회
+GET {{baseUrl}}/api/v1/products/{{createProduct.response.body.$.productId}}
+Accept: application/json
+
+### 상품 가입 규칙 등록
+# @name createProductRule
+POST {{baseUrl}}/api/v1/products/{{createProduct.response.body.$.productId}}/rules
+Content-Type: application/json
+
+{
+  "minAge": 18,
+  "maxAge": 65,
+  "minCoverage": 1000000.00,
+  "maxCoverage": 50000000.00,
+  "premiumRate": 1.25000000,
+  "effectiveFrom": "2026-01-01",
+  "effectiveTo": null
+}
+
+### 상품의 가입 규칙 목록 조회
+GET {{baseUrl}}/api/v1/products/{{createProduct.response.body.$.productId}}/rules
+Accept: application/json
+
+### 가입 규칙 단건 조회
+GET {{baseUrl}}/api/v1/products/{{createProduct.response.body.$.productId}}/rules/{{createProductRule.response.body.$.productRuleId}}
+Accept: application/json
+
+### 입력 오류 예시: 최소 나이가 최대 나이보다 큼 (400 응답 예상)
+POST {{baseUrl}}/api/v1/products/{{createProduct.response.body.$.productId}}/rules
+Content-Type: application/json
+
+{
+  "minAge": 66,
+  "maxAge": 65,
+  "minCoverage": 1000000.00,
+  "maxCoverage": 50000000.00,
+  "premiumRate": 1.25000000,
+  "effectiveFrom": "2027-01-01"
+}

@@ -55,17 +55,17 @@ flowchart LR
     classDef planned fill:#fff3d6,stroke:#b78518,color:#4d390a,stroke-dasharray:5 5;
     classDef storage fill:#e8f0fe,stroke:#5579b8,color:#1f3154;
     class Flyway,DB,BatchMeta,Business implemented;
-    class Customer,Layers,Mapper partial;
-    class Common,Product,Contract,UW,Batch,Reporting planned;
+    class Customer,Product,Layers,Mapper partial;
+    class Common,Contract,UW,Batch,Reporting planned;
     class Client,Console storage;
 ```
 
 ### 현재 상태
 
 - **준비됨:** Spring Boot 실행 기반, JDK 21/Gradle, Flyway 마이그레이션, 로컬 H2 파일 DB, 업무 테이블 10개, 교육용 seed 데이터, 기능별 Java 패키지 골격.
-- **부분 구현:** 고객 등록·단건 조회 API, DTO, 유스케이스, MyBatis Mapper/XML.
-- **아직 구현할 부분:** 상품·계약·심사 API, 나머지 도메인 유스케이스, Spring Batch Job/Step, 통계 기능.
-- 초록색은 DB/마이그레이션 기반, 노란색 점선은 학습 목표 아키텍처입니다. 패키지 폴더가 있다고 해당 기능 코드까지 구현된 것은 아닙니다.
+- **부분 구현:** 고객 등록·단건 조회 API, DTO, 유스케이스, MyBatis Mapper/XML. 상품·가입 규칙 Domain과 persistence Mapper/XML도 준비되어 있습니다.
+- **아직 구현할 부분:** 상품 등록/조회 API·Application Service, 계약·심사 API, Spring Batch Job/Step, 통계 기능.
+- 초록색은 준비된 DB/마이그레이션, 파란색 점선은 일부 구현, 노란색 점선은 아직 구현할 학습 목표입니다. 패키지 폴더가 있다고 해당 기능 코드까지 구현된 것은 아닙니다.
 - MyBatis XML은 `src/main/resources/mapper/<기능>/`에 두고, Mapper 인터페이스의 전체 이름을 `namespace`로 사용합니다.
 
 ## 2. 현재 준비된 데이터의 업무 흐름
@@ -112,48 +112,57 @@ flowchart LR
 
 ## 3. 신계약 업무 흐름도
 
-아래는 이후 API와 배치를 구현할 때 사용할 **제안 흐름**입니다. 상태 전이와 실패 응답은 실제 구현 전에 과제별로 확정해야 합니다.
+아래는 이후 API와 배치를 구현할 때 따를 **목표 흐름과 업무 정책**입니다. 문서에 정책을 정리했지만, 실제 API·Batch 구현과 V4 마이그레이션은 아직 완료되지 않았습니다.
 
 ```mermaid
 flowchart TD
     Start([고객/상품 준비])
-    Request["계약 접수 API<br/>고객 · 상품 · 적용 규칙 · 가입금액"]
+    Request["계약 접수 API<br/>고객 · 상품 · 가입금액"]
     Idempotency{"idempotency key<br/>중복 여부"}
-    Check["입력 및 업무 규칙 확인<br/>고객/상품 상태 · 규칙 유효기간<br/>가입 연령 · 가입금액 범위"]
-    Invalid["요청 오류 또는 업무 판정 결과 반환<br/>오류·사유 기록 정책은 설계"]
+    Check["접수 입력 확인<br/>요청 형식 · 고객/상품 존재·활성"]
+    Invalid["접수 전 입력 오류 반환<br/>계약 원장은 생성하지 않음"]
     Save["트랜잭션으로 저장<br/>TB_CONTRACT<br/>TB_UNDERWRITING (PENDING)<br/>TB_CONTRACT_HIST"]
     Received["RECEIVED"]
-    ValidateJob["신계약 검증 Job<br/>대상 조회 → 판정 → 결과 기록"]
+    ValidateJob["신계약 검증 Job<br/>APPLIED_AT 기준 규칙 선택 · 연령/금액 판정"]
     Validated["VALIDATED"]
     UnderReview["UNDER_REVIEW"]
     Decision{"심사 결과"}
     Approved["APPROVED"]
     Rejected["REJECTED"]
+    RejectUpdate["업무 규칙 위반 처리<br/>계약·심사·이력 같은 트랜잭션"]
     ConfirmJob["승인 계약 확정 Job<br/>멱등 처리"]
     Confirmed["CONFIRMED"]
     Failed["기술 오류<br/>ERROR_LOG + BATCH_DETAIL"]
     Retry["재처리 Job<br/>재시도 가능 여부 · 횟수 확인"]
+    Resume["이전 처리 단계 복원<br/>CONTRACT_HIST.FROM_STATUS"]
     Report["일별 통계 계산/조회<br/>상품 · 상태 · 업무일"]
     Done([처리 결과 확인])
 
     Start --> Request --> Idempotency
-    Idempotency -->|"새 요청"| Check
-    Idempotency -->|"중복 키"| Invalid
-    Check -->|"유효"| Save --> Received --> ValidateJob --> Validated --> UnderReview
+    Idempotency -->|"새 키"| Check
+    Idempotency -->|"같은 키 + 같은 요청"| Existing["기존 접수 결과 반환"]
+    Idempotency -->|"같은 키 + 다른 요청"| Conflict["409 Conflict"]
+    Check -->|"유효"| Save --> Received --> ValidateJob
     Check -->|"검증 실패"| Invalid
+    ValidateJob -->|"규칙 통과"| Validated --> UnderReview
+    ValidateJob -->|"연령·가입금액 규칙 위반"| RejectUpdate --> Rejected
     ValidateJob -. "기술적 실패" .-> Failed
     UnderReview --> Decision
     Decision -->|"승인"| Approved --> ConfirmJob --> Confirmed
     Decision -->|"반려"| Rejected
     ConfirmJob -. "기술적 실패" .-> Failed
     Failed --> Retry
-    Retry -->|"재처리 가능"| ValidateJob
-    Retry -->|"재처리 불가/횟수 초과"| Done
+    Retry -->|"재시도 가능 · 3회 미만"| Resume
+    Retry -->|"재처리 불가/3회 도달"| Done
+    Resume -->|"RECEIVED"| ValidateJob
+    Resume -->|"VALIDATED"| UnderReview
+    Resume -->|"UNDER_REVIEW"| Decision
+    Resume -->|"APPROVED"| ConfirmJob
     Confirmed --> Report --> Done
     Rejected --> Report
 
     classDef proposed fill:#fff3d6,stroke:#b78518,color:#4d390a,stroke-dasharray:5 5;
-    class Start,Request,Idempotency,Check,Invalid,Save,Received,ValidateJob,Validated,UnderReview,Decision,Approved,Rejected,ConfirmJob,Confirmed,Failed,Retry,Report,Done proposed;
+    class Start,Request,Idempotency,Check,Invalid,Save,Received,ValidateJob,Validated,UnderReview,Decision,Approved,Rejected,RejectUpdate,ConfirmJob,Confirmed,Failed,Retry,Resume,Report,Done,Existing,Conflict proposed;
 ```
 
 ### 업무 흐름과 상태
@@ -162,14 +171,19 @@ flowchart TD
 
 ```text
 RECEIVED → VALIDATED → UNDER_REVIEW → APPROVED → CONFIRMED
-                                      └→ REJECTED
-기술적 처리 오류 → ERROR → 오류 확인 및 정책에 따른 재처리
+    ├→ REJECTED (가입 규칙 위반)
+    └→ ERROR (기술 오류, 이전 상태를 이력에 보존)
+UNDER_REVIEW → REJECTED (심사 판정)
+ERROR → 오류 원인 해결 후 이력에 기록된 이전 상태로 복귀 (최대 3회 재시도)
 ```
 
-- 중복 요청은 `TB_CONTRACT.IDEMPOTENCY_KEY`의 UNIQUE 제약으로 보호할 수 있습니다. 중복 키에 기존 결과를 돌려줄지 충돌 응답을 줄지는 API 계약으로 정합니다.
+- **가입 규칙 거절:** Job이 나이/가입금액 위반을 판정하면 계약과 심사를 `REJECTED`로, 상태 이력은 `REJECTED`로 같은 트랜잭션에 기록합니다. 이 업무 거절은 기술 오류 로그에 넣거나 자동 재시도하지 않습니다.
+- **멱등성:** 동일 키와 동일 요청은 기존 접수 결과를 반환합니다. 같은 키를 다른 요청 내용에 재사용하면 `409 Conflict`입니다. `TB_CONTRACT.IDEMPOTENCY_KEY`의 UNIQUE 제약이 동시 접수에서도 중복 생성을 막습니다.
+- 신규 접수의 동일 고객·상품 미종결 중복은 별도 업무 규칙입니다. 현재 시드 1,000건도 `RECEIVED`이므로 출처 구분 없이 검사하면 새 접수가 시드 데이터와 충돌합니다. `CONTRACT_SOURCE` 같은 출처 식별을 추가한 뒤 API 접수끼리 적용하는 정책으로 둡니다.
 - 계약 접수, 심사 대기 생성, 최초 상태 이력은 한 트랜잭션으로 저장하는 설계를 권장합니다.
 - 상품 규칙 위반 같은 **업무 판정**과 DB/네트워크 같은 **기술 오류**를 같은 재시도 대상으로 취급하지 않습니다.
 - `APPROVED`와 `CONFIRMED`는 다릅니다. 승인 후 확정 단계에서 중복 처리되지 않도록 설계합니다.
+- 기술 오류로 계약 상태를 `ERROR`로 바꾸는 경우에는 `TB_CONTRACT_HIST.FROM_STATUS`에 재개할 상태를 보존합니다. 실패 상태 기록 자체가 실패하는 경우를 고려해 오류/배치 로그 기록 트랜잭션은 업무 청크 트랜잭션과 분리해 설계합니다.
 - 계약 접수부터 배치까지의 흐름은 계획입니다. 현재 실행 가능한 업무 API는 고객 등록·단건 조회이며, 업무 Job은 아직 없습니다.
 
 ## 4. 업무 데이터 ERD
@@ -324,13 +338,29 @@ erDiagram
 | 계약 | `UNDER_REVIEW` | 심사 대기/진행 중 |
 | 계약 | `APPROVED`, `REJECTED` | 심사 결과 |
 | 계약 | `CONFIRMED` | 승인 후 확정 처리 완료 |
-| 계약 | `ERROR` | 기술적 처리 실패 등 별도 조사가 필요한 상태. 업무 규칙 위반과 구분 |
+| 계약 | `ERROR` | 재처리할 기술 오류. 직전 상태를 이력에 보존하며 한도 초과 시 수동 조치 |
 | 심사 | `PENDING`, `APPROVED`, `REJECTED` | 계약의 심사 판정. 계약 상태와 같은 트랜잭션으로 일관되게 변경 |
 | 업무 Job | `STARTED`, `COMPLETED`, `FAILED`, `STOPPED` | Job 한 번의 실행 결과 |
 | 업무 상세 | `PENDING`, `SUCCESS`, `FAILED`, `RETRY` | 해당 Job 실행에서 계약 한 건을 처리한 결과 |
 | 오류 해결 | `OPEN`, `RETRYING`, `RESOLVED`, `IGNORED` | 오류 건의 운영 조치 진행 상태 |
 
-상태 목록은 CHECK 제약으로 제한하지만, **어떤 상태에서 어떤 상태로 이동할 수 있는지**는 DB가 자동으로 보장하지 않습니다. 예를 들어 `RECEIVED → VALIDATED`만 허용할지, `REJECTED → RECEIVED` 재접수를 허용할지 등을 유스케이스에서 명시적으로 검사하고 테스트해야 합니다.
+계약의 허용 전이는 다음과 같이 정의합니다.
+
+| From | 허용되는 To | 업무 조건 |
+|---|---|---|
+| `RECEIVED` | `VALIDATED` | 가입 규칙 검증 통과 |
+| `RECEIVED` | `REJECTED` | 연령/가입금액 등 업무 규칙 위반 |
+| `RECEIVED` | `ERROR` | 재처리할 기술 오류. `TB_CONTRACT_HIST.FROM_STATUS`에 `RECEIVED` 보존 |
+| `VALIDATED` | `UNDER_REVIEW` | 심사 대상으로 전달 |
+| `VALIDATED` | `ERROR` | 재처리할 기술 오류. 이전 상태 보존 |
+| `UNDER_REVIEW` | `APPROVED`, `REJECTED` | 심사 판정 완료 |
+| `UNDER_REVIEW` | `ERROR` | 재처리할 기술 오류. 이전 상태 보존 |
+| `APPROVED` | `CONFIRMED` | 승인 계약 확정 |
+| `APPROVED` | `ERROR` | 확정 처리의 재처리할 기술 오류. 이전 상태 보존 |
+| `ERROR` | 직전의 `RECEIVED`, `VALIDATED`, `UNDER_REVIEW`, `APPROVED` | 기술 원인 해결, 재시도 가능, 재시도 횟수 3회 미만 |
+| `REJECTED`, `CONFIRMED` | 없음 | 종결 상태. 정정/재접수는 별도 업무로 생성 |
+
+상태 목록은 CHECK 제약으로 제한하지만, 허용 전이는 DB가 자동 보장하지 않습니다. 상태 변경은 기존 상태를 조건으로 한 UPDATE, 영향 행 수 확인, 이력 INSERT를 한 트랜잭션으로 처리합니다. `ERROR`에서 복귀할 상태는 가장 최근의 `TB_CONTRACT_HIST`에 저장한 `FROM_STATUS`에서 가져옵니다. 재시도 횟수 한도에 도달하면 계약은 `ERROR`에 남기고 수동 조치 대상으로 둡니다.
 
 ### 현재 모델에서 특히 주의할 설계 포인트
 
@@ -341,7 +371,18 @@ erDiagram
 5. **적용 규칙의 일관성:** FK는 `PRODUCT_RULE_ID`가 존재하는지만 보장합니다. 계약의 `PRODUCT_ID`와 해당 규칙 행의 `PRODUCT_ID`가 같은지, 신청일이 규칙 유효기간 안인지 애플리케이션/SQL에서 추가 검증해야 합니다.
 6. **규칙 변경 이력:** 과거 계약이 참조하는 상품 규칙을 덮어쓰면 재현성이 깨질 수 있습니다. 적용된 규칙은 불변으로 취급하고 변경은 새 유효기간 행으로 관리하는 방식이 적절합니다.
 7. **낙관적 잠금:** `VERSION_NO` 컬럼만으로 동시성 제어가 자동으로 되는 것은 아닙니다. UPDATE 조건에 현재 버전을 포함하고 버전을 증가시키며, 영향 행이 0이면 충돌로 처리해야 합니다.
-8. **업무일 정의:** `BUSINESS_DATE`가 접수일 기준인지 배치 실행일 기준인지 Job별로 정해야 합니다. 통계의 날짜 기준과 재실행 정책도 함께 고정합니다.
+8. **업무일·통계 기준:** 계약 접수 시각은 현재 `APPLIED_AT TIMESTAMP`입니다. 별도 `APPLICATION_DATE` 컬럼을 전제하지 않고, 정책상 Asia/Seoul 업무 시간대에서 `APPLIED_AT`의 날짜 부분을 접수 업무일로 사용합니다. 구현 시 애플리케이션 시간대도 명시적으로 설정해야 합니다. `TB_DAILY_STAT.BUSINESS_DATE`는 접수 업무일 기준으로 집계하며, 그 날짜의 현재 계약 상태 스냅샷을 재계산해 교체합니다. 과거 특정 시점의 상태를 재현하는 통계가 필요하면 이력 기반 집계를 별도로 설계합니다.
+
+### 반영할 업무·배치 정책과 필요한 스키마 보완
+
+아래는 목표 정책입니다. 현재 V2 스키마에는 `CONTRACT_SOURCE`, 오류별 `RETRY_COUNT`, 규칙 기간 비중첩 제약이 없으므로 해당 정책을 실제 적용하기 전 후속 마이그레이션과 테스트가 필요합니다.
+
+- **규칙 위반 판정:** 연령/가입금액 같은 업무 규칙 위반은 기술 오류가 아닙니다. 검증 Job이 `TB_CONTRACT.CONTRACT_STATUS`와 `TB_UNDERWRITING.DECISION_STATUS`를 `REJECTED`로, 계약 이력도 함께 기록하고 `TB_ERROR_LOG` 재처리 대상에는 넣지 않습니다.
+- **멱등성 재요청:** 동일 `IDEMPOTENCY_KEY` + 동일 요청 내용은 기존 접수 결과를 그대로 반환합니다. 같은 키에 다른 요청 내용이 오면 `409 Conflict`입니다.
+- **중복 청약 범위:** 동일 고객·상품의 미종결 중복 여부는 신규 API 접수끼리 판정합니다. 현재 시드 계약과 API 접수를 확실히 구분하기 위해 후속 `V4`에서 `CONTRACT_SOURCE`를 추가하고 기존 seed를 `SEED`, 새 API 건을 `API`로 표시한 뒤 이 규칙을 적용합니다. 출처 구분 전에는 중복 정책을 코드에 적용하지 않습니다.
+- **규칙 기간 겹침:** `UQ_TB_PRODUCT_RULE_DATE`는 같은 상품·같은 시작일만 막고 기간 겹침은 막지 않습니다. 후속 마이그레이션과 등록 유스케이스에서 겹침을 검사합니다. 동시 등록 경합을 막기 위해 상품 행 잠금 등 직렬화 방법도 적용하고, 경계 날짜가 겹치는지 테스트합니다.
+- **기술 오류 재처리:** `ERROR_TYPE='TECHNICAL'`, `RETRYABLE='Y'`, `RESOLUTION_STATUS IN ('OPEN','RETRYING')`만 대상으로 합니다. 최대 3회는 최초 시도와 별도의 재시도 횟수로 정의합니다. `TB_BATCH_DETAIL.ATTEMPT_COUNT`는 Job+계약별이므로 전체 누적 한도를 단독 보장하지 않습니다. 후속 `V4`에서 오류 건별 `RETRY_COUNT`를 두고 한 오류 건을 재처리하는 동안 같은 오류 레코드를 갱신하는 방식으로 한도를 관리합니다.
+- **집계 멱등성:** 업무일의 `TB_DAILY_STAT` 그룹을 실행할 때마다 원본 계약에서 다시 계산해 해당 업무일의 기존 그룹을 교체합니다. 단순 누적 INSERT는 사용하지 않습니다. 상태는 집계 실행 시점의 현재 상태이며, “업무일 종료 시점의 상태”와는 다릅니다.
 
 ### 업무 흐름을 SQL로 확인하는 예
 
@@ -486,11 +527,11 @@ flowchart LR
 
 ## 7. 개발 순서 한눈에 보기
 
-| 차수 | 기능 | 주요 데이터 | 완료 방향 |
-|---|---|---|---|
-| 기반 | Flyway, H2, 시드 데이터, SQL 워밍업 | Batch 메타데이터, 업무 테이블 10개 | 스키마 관계와 조회 결과 설명 |
-| 1차 | 고객·상품·가입규칙 | `TB_CUSTOMER`, `TB_PRODUCT`, `TB_PRODUCT_RULE` | 조회/등록 API 및 XML Mapper |
-| 2차 | 계약 접수·검증·심사 | `TB_CONTRACT`, `TB_UNDERWRITING`, `TB_CONTRACT_HIST` | 트랜잭션, 중복 요청, 상태 전이 |
-| 3차 | 확정·배치·재처리·통계 | `TB_BATCH_*`, `TB_ERROR_LOG`, `TB_DAILY_STAT` | 멱등 처리, 재시작, 집계 정합성 |
+| 차수 | 기능 | 주요 데이터 | 현재 상태 | 완료 방향 |
+|---|---|---|---|---|
+| 기반 | Flyway, H2, 시드 데이터, SQL 워밍업 | Batch 메타데이터, 업무 테이블 10개 | 준비됨 | 스키마 관계와 조회 결과 설명 |
+| 1차 | 고객·상품·가입규칙 | `TB_CUSTOMER`, `TB_PRODUCT`, `TB_PRODUCT_RULE` | 부분 구현: 고객 등록/조회 API, 상품·규칙 Domain/Mapper | 조회/등록 API와 XML Mapper 테스트 |
+| 2차 | 계약 접수·검증·심사 | `TB_CONTRACT`, `TB_UNDERWRITING`, `TB_CONTRACT_HIST` | 예정 | 트랜잭션, 중복 요청, 상태 전이 |
+| 3차 | 확정·배치·재처리·통계 | `TB_BATCH_*`, `TB_ERROR_LOG`, `TB_DAILY_STAT` | 예정 | 멱등 처리, 재시작, 집계 정합성 |
 
 기능을 구현한 뒤 각 단계의 API 호출, SQL 결과, 테스트, Batch 실행 이력을 함께 검증합니다. 현재 구현 여부와 앞으로 할 과제는 [README-ASSIGNMENTS.md](./README-ASSIGNMENTS.md)를 참고하세요.

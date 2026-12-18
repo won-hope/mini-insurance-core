@@ -7,14 +7,14 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @NoArgsConstructor
-@Getter
 @Setter
+@Getter
 public class ProductRow {
 
-    private Long productId;
-    private String productCode;
-    private String productName;
-    private String productStatus;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+	private Long productId;
+	private String productCode;
+	private String productName;
+	private String productStatus;
+	private LocalDateTime createdAt;
+	private LocalDateTime updatedAt;
 }

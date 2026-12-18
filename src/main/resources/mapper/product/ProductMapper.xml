@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+	PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+	"https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.study.batch_partice.product.infrastructure.persistence.ProductMapper">
+
+	<resultMap id="productRow" type="com.study.batch_partice.product.infrastructure.persistence.ProductRow">
+		<id property="productId" column="PRODUCT_ID"/>
+		<result property="productCode" column="PRODUCT_CODE"/>
+		<result property="productName" column="PRODUCT_NAME"/>
+		<result property="productStatus" column="PRODUCT_STATUS"/>
+		<result property="createdAt" column="CREATED_AT"/>
+		<result property="updatedAt" column="UPDATED_AT"/>
+	</resultMap>
+
+	<resultMap id="productRuleRow" type="com.study.batch_partice.product.infrastructure.persistence.ProductRuleRow">
+		<id property="productRuleId" column="PRODUCT_RULE_ID"/>
+		<result property="productId" column="PRODUCT_ID"/>
+		<result property="minAge" column="MIN_AGE"/>
+		<result property="maxAge" column="MAX_AGE"/>
+		<result property="minCoverage" column="MIN_COVERAGE"/>
+		<result property="maxCoverage" column="MAX_COVERAGE"/>
+		<result property="premiumRate" column="PREMIUM_RATE"/>
+		<result property="effectiveFrom" column="EFFECTIVE_FROM"/>
+		<result property="effectiveTo" column="EFFECTIVE_TO"/>
+		<result property="ruleStatus" column="RULE_STATUS"/>
+		<result property="createdAt" column="CREATED_AT"/>
+	</resultMap>
+
+	<insert id="insertProduct">
+		INSERT INTO TB_PRODUCT (
+			PRODUCT_CODE,
+			PRODUCT_NAME,
+			PRODUCT_STATUS
+		)
+		VALUES (
+			#{row.productCode},
+			#{row.productName},
+			#{row.productStatus}
+		)
+	</insert>
+
+	<insert id="insertProductRule">
+		INSERT INTO TB_PRODUCT_RULE (
+			PRODUCT_ID,
+			MIN_AGE,
+			MAX_AGE,
+			MIN_COVERAGE,
+			MAX_COVERAGE,
+			PREMIUM_RATE,
+			EFFECTIVE_FROM,
+			EFFECTIVE_TO,
+			RULE_STATUS
+		)
+		VALUES (
+			#{row.productId},
+			#{row.minAge},
+			#{row.maxAge},
+			#{row.minCoverage},
+			#{row.maxCoverage},
+			#{row.premiumRate},
+			#{row.effectiveFrom},
+			#{row.effectiveTo},
+			#{row.ruleStatus}
+		)
+	</insert>
+
+	<select id="findProductById" resultMap="productRow">
+		SELECT
+			PRODUCT_ID,
+			PRODUCT_CODE,
+			PRODUCT_NAME,
+			PRODUCT_STATUS,
+			CREATED_AT,
+			UPDATED_AT
+		FROM TB_PRODUCT
+		WHERE PRODUCT_ID = #{productId}
+	</select>
+
+	<select id="findProductByIdForUpdate" resultMap="productRow">
+		SELECT
+			PRODUCT_ID,
+			PRODUCT_CODE,
+			PRODUCT_NAME,
+			PRODUCT_STATUS,
+			CREATED_AT,
+			UPDATED_AT
+		FROM TB_PRODUCT
+		WHERE PRODUCT_ID = #{productId}
+		FOR UPDATE
+	</select>
+
+	<select id="findProductByCode" resultMap="productRow">
+		SELECT
+			PRODUCT_ID,
+			PRODUCT_CODE,
+			PRODUCT_NAME,
+			PRODUCT_STATUS,
+			CREATED_AT,
+			UPDATED_AT
+		FROM TB_PRODUCT
+		WHERE PRODUCT_CODE = #{productCode}
+	</select>
+
+	<select id="findProductRuleByProductIdAndEffectiveFrom" resultMap="productRuleRow">
+		SELECT
+			PRODUCT_RULE_ID,
+			PRODUCT_ID,
+			MIN_AGE,
+			MAX_AGE,
+			MIN_COVERAGE,
+			MAX_COVERAGE,
+			PREMIUM_RATE,
+			EFFECTIVE_FROM,
+			EFFECTIVE_TO,
+			RULE_STATUS,
+			CREATED_AT
+		FROM TB_PRODUCT_RULE
+		WHERE PRODUCT_ID = #{productId}
+		  AND EFFECTIVE_FROM = #{effectiveFrom}
+	</select>
+
+	<select id="findProductRuleByIdAndProductId" resultMap="productRuleRow">
+		SELECT
+			PRODUCT_RULE_ID,
+			PRODUCT_ID,
+			MIN_AGE,
+			MAX_AGE,
+			MIN_COVERAGE,
+			MAX_COVERAGE,
+			PREMIUM_RATE,
+			EFFECTIVE_FROM,
+			EFFECTIVE_TO,
+			RULE_STATUS,
+			CREATED_AT
+		FROM TB_PRODUCT_RULE
+		WHERE PRODUCT_RULE_ID = #{productRuleId}
+		  AND PRODUCT_ID = #{productId}
+	</select>
+
+	<select id="findProductRulesByProductId" resultMap="productRuleRow">
+		SELECT
+			PRODUCT_RULE_ID,
+			PRODUCT_ID,
+			MIN_AGE,
+			MAX_AGE,
+			MIN_COVERAGE,
+			MAX_COVERAGE,
+			PREMIUM_RATE,
+			EFFECTIVE_FROM,
+			EFFECTIVE_TO,
+			RULE_STATUS,
+			CREATED_AT
+		FROM TB_PRODUCT_RULE
+		WHERE PRODUCT_ID = #{productId}
+		ORDER BY EFFECTIVE_FROM DESC, PRODUCT_RULE_ID DESC
+	</select>
+
+	<select id="hasActiveProductRuleOverlap" resultType="boolean">
+		SELECT CASE WHEN COUNT(*) > 0 THEN TRUE ELSE FALSE END
+		FROM TB_PRODUCT_RULE
+		WHERE PRODUCT_ID = #{productId}
+		  AND RULE_STATUS = 'ACTIVE'
+		  AND (
+			#{effectiveTo,jdbcType=DATE} IS NULL
+			OR EFFECTIVE_FROM &lt;= #{effectiveTo,jdbcType=DATE}
+		  )
+		  AND (EFFECTIVE_TO IS NULL OR EFFECTIVE_TO &gt;= #{effectiveFrom})
+	</select>
+
+	<select id="findActiveProductRule" resultMap="productRuleRow">
+		SELECT
+			R.PRODUCT_RULE_ID,
+			R.PRODUCT_ID,
+			R.MIN_AGE,
+			R.MAX_AGE,
+			R.MIN_COVERAGE,
+			R.MAX_COVERAGE,
+			R.PREMIUM_RATE,
+			R.EFFECTIVE_FROM,
+			R.EFFECTIVE_TO,
+			R.RULE_STATUS,
+			R.CREATED_AT
+		FROM TB_PRODUCT_RULE R
+		JOIN TB_PRODUCT P ON P.PRODUCT_ID = R.PRODUCT_ID
+		WHERE R.PRODUCT_ID = #{productId}
+		  AND P.PRODUCT_STATUS = 'ACTIVE'
+		  AND R.RULE_STATUS = 'ACTIVE'
+		  AND R.EFFECTIVE_FROM &lt;= #{effectiveDate}
+		  AND (R.EFFECTIVE_TO IS NULL OR R.EFFECTIVE_TO &gt;= #{effectiveDate})
+		ORDER BY R.EFFECTIVE_FROM DESC, R.PRODUCT_RULE_ID DESC
+		FETCH FIRST 1 ROW ONLY
+	</select>
+</mapper>
